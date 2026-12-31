@@ -20,7 +20,7 @@ defineEmits<{ close: [] }>()
 .sheet {
   position: fixed;
   z-index: 20;
-  inset: auto 0 calc(60px + env(safe-area-inset-bottom));
+  inset: auto 0 var(--nav-bottom);
   display: flex;
   flex-direction: column;
   max-width: 640px;
@@ -28,7 +28,7 @@ defineEmits<{ close: [] }>()
   margin: 0 auto;
   border: 1px solid var(--border-soft);
   border-bottom: 0;
-  border-radius: 14px 14px 0 0;
+  border-radius: 18px 18px 0 0;
   background: var(--surface);
   box-shadow: 0 -4px 24px rgb(0 0 0 / 25%);
 }
@@ -71,11 +71,11 @@ h2 {
 @media (min-width: 900px) {
   .sheet,
   .sheet.tall {
-    inset: 56px auto calc(72px + env(safe-area-inset-bottom)) 12px;
+    inset: calc(var(--nav-top) + 72px) auto 12px 12px;
     width: 380px;
     max-height: none;
     border-bottom: 1px solid var(--border-soft);
-    border-radius: 14px;
+    border-radius: 18px;
   }
   .sheet:not(.tall) {
     top: auto;

@@ -12,21 +12,20 @@ import { computed, watch } from 'vue'
 import { api } from '../api'
 import DeviceMark from '../components/DeviceMark.vue'
 import EventLine from '../components/EventLine.vue'
+import ProgressRow from '../components/ProgressRow.vue'
+import StateSummary from '../components/StateSummary.vue'
 import StateText from '../components/StateText.vue'
 import { allKinds, byName, inUse, kindKey, matchesKind } from '../devices'
 import { formatDate } from '../format'
 import { can } from '../session'
 import { alerts, change, currentEvent, devices, plans, refresh, state, statusOf, type Device } from '../state'
-import { clockGap, count, duration, status, stateNames, type DeviceState } from '../status'
+import { clockGap, count, duration, status, type DeviceState } from '../status'
 import { useTask } from '../useTask'
 
 const live = computed(() => currentEvent.value?.mode === 'live')
 /** The others are spares: nothing is expected from them. */
 const used = computed(() => devices.value.filter(inUse))
 const withState = computed(() => used.value.map((d) => ({ d, s: statusOf(d) })))
-const counts = computed(() => count(withState.value.map((x) => x.s)))
-const order: DeviceState[] = ['up', 'down', 'unreachable', 'pending', 'unknown', 'maintenance']
-const tiles = computed(() => order.filter((s) => counts.value[s] > 0 || s === 'up' || s === 'down'))
 
 const down = computed(() =>
   withState.value
@@ -76,7 +75,6 @@ const rows = computed<Row[]>(() => {
       : allKinds(s).map((k) => row(k.key, k.name, all.filter((d) => kindKey(d) === k.key), spares.filter((d) => kindKey(d) === k.key).length))
   return list.filter((r) => r.total > 0)
 })
-const share = (n: number, total: number) => `${total ? Math.round((n / total) * 100) : 0}%`
 
 // History
 interface Outage {
@@ -149,6 +147,7 @@ const sections = computed(() => (live.value ? ['down', 'past', 'progress'] : ['p
     <p v-if="Math.abs(clockGap) > 60_000" class="message warning">
       L'heure de cet appareil et celle du serveur diffèrent de {{ Math.round(Math.abs(clockGap) / 60_000) }} min. Les durées suivent l'heure du serveur.
     </p>
+    <section v-if="status" class="card" aria-label="État de l'événement"><StateSummary /></section>
     <section class="card mode" aria-label="Mode">
       <div>
         <strong>{{ live ? 'En exploitation' : 'En montage' }}</strong>
@@ -175,13 +174,7 @@ const sections = computed(() => (live.value ? ['down', 'past', 'progress'] : ['p
     <div v-if="task.done.value" class="message success" role="status">
       {{ task.done.value }} <button v-if="undoable" type="button" class="link" @click="undo">Annuler</button>
     </div>
-
-    <nav v-if="status" class="tiles" aria-label="Équipements par état">
-      <RouterLink v-for="s in tiles" :key="s" :to="{ path: '/equipements', query: { state: s } }" class="tile" :class="s">
-        <b>{{ counts[s] }}</b> {{ s === 'unreachable' && counts[s] > 1 ? 'injoignables' : stateNames[s] }}
-      </RouterLink>
-    </nav>
-  </template>
+</template>
 
   <template v-for="s in sections" :key="s">
     <section v-if="s === 'down' && currentEvent?.active && (live || down.length)" aria-labelledby="t-down">
@@ -230,13 +223,7 @@ const sections = computed(() => (live.value ? ['down', 'past', 'progress'] : ['p
         <button type="button" class="button small" :aria-pressed="by === 'kind'" @click="by = 'kind'">Par rôle</button>
       </div>
       <ul class="plain card list">
-        <li v-for="r in rows" :key="r.key" class="progress">
-          <div class="names"><strong>{{ r.name }}</strong><span v-if="r.down" class="lost">{{ r.down }} en panne</span></div>
-          <div class="bar" aria-hidden="true"><span class="up" :style="{ width: share(r.up, r.total) }"></span></div>
-          <small>
-            {{ r.total }} posé{{ r.total > 1 ? 's' : '' }} · {{ r.up }} en ligne<template v-if="r.spare"> · {{ r.spare }} en spare</template>
-          </small>
-        </li>
+        <ProgressRow v-for="{ key, ...r } in rows" :key="key" v-bind="r" />
       </ul>
     </section>
 
@@ -265,7 +252,7 @@ section {
   gap: 8px;
 }
 .mode > div:first-child {
-  flex: 1 1 200px;
+  flex: 1 1 130px;
 }
 .mode p {
   margin: 0;
@@ -274,37 +261,6 @@ section {
   flex: 1 1 100%;
   display: grid;
   gap: 10px;
-}
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-  gap: 8px;
-  margin-bottom: 18px;
-}
-.tile {
-  min-height: 60px;
-  padding: 6px 10px;
-  border: 1px solid var(--border-soft);
-  border-left: 5px solid var(--idle);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 0.875rem;
-  text-decoration: none;
-}
-.tile b {
-  display: block;
-  font-size: 1.375rem;
-  line-height: 1.2;
-}
-.tile.up {
-  border-left-color: var(--up);
-}
-.tile.down {
-  border-left-color: var(--down);
-}
-.tile.unreachable {
-  border-left-color: var(--cut);
 }
 summary {
   min-height: 44px;
@@ -315,9 +271,6 @@ summary {
 }
 details .item {
   padding-left: 14px;
-}
-.tile.pending {
-  border-left-style: dashed;
 }
 .list {
   padding: 0 12px;
@@ -338,6 +291,12 @@ details .item {
   color: var(--text);
   text-decoration: none;
   overflow-wrap: anywhere;
+}
+.item > span {
+  font-weight: 600;
+}
+.item small {
+  font-weight: 400;
 }
 .item small,
 .item .small,
@@ -360,34 +319,8 @@ details .item {
   border-color: var(--accent);
   color: var(--accent);
 }
-.progress,
 .past {
   padding: 10px 0;
-}
-.names {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-}
-.lost {
-  color: var(--down);
-  font-weight: 600;
-}
-.bar {
-  position: relative;
-  height: 10px;
-  margin: 6px 0;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  background: var(--bg);
-}
-.bar span {
-  position: absolute;
-  inset: 0 auto 0 0;
-}
-.bar .up {
-  background: var(--up);
 }
 h2 + .soft {
   margin: 0;

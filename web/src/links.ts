@@ -121,24 +121,5 @@ export function drawLinks(o: Drawing): { lines: Line[]; references: Reference[] 
 
 export const portText = (e: Pick<End, 'port'>) => e.port || 'port inconnu'
 
-const storage = 'futuroplan.links'
-/** Whether this device shows the links: hidden by default on a phone. */
-export function linksShown(wide: boolean): boolean {
-  try {
-    const v = localStorage.getItem(storage)
-    if (v !== null) return v === '1'
-  } catch {
-    // Storage disabled: the choice lasts until the page is closed.
-  }
-  return wide
-}
-export function rememberLinks(shown: boolean): void {
-  try {
-    localStorage.setItem(storage, shown ? '1' : '0')
-  } catch {
-    // See linksShown().
-  }
-}
-
 /** How the links of a device open: on the search, or with a link to make. */
 export type LinkIntent = { search: true } | { to: Device } | null

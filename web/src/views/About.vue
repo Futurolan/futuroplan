@@ -45,6 +45,7 @@ onMounted(() =>
     <p class="links">
       <a :href="released ? `${repository}/releases/tag/v${version}` : repository" target="_blank" rel="noopener noreferrer">{{ released ? 'Cette version sur GitHub' : 'FuturoPLAN sur GitHub' }}</a>
       <a href="/licences.txt" target="_blank">Licences des composants</a>
+      <a href="/licence-police.txt" target="_blank">Licence de la police Saira</a>
     </p>
     <p class="soft last">Les noms et logos des fabricants sont des marques de leurs propriétaires, sans lien avec FuturoPLAN.</p>
   </section>

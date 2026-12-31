@@ -1,6 +1,6 @@
 <script lang="ts">
 import { ref } from 'vue'
-import { linksShown } from '../links'
+import { remembered } from '../remembered'
 import type { DeviceState } from '../status'
 
 // Kept when leaving the page and coming back.
@@ -8,7 +8,10 @@ const planId = ref(0)
 const original = ref(false)
 const hidden = ref(new Set<string>())
 const hiddenStates = ref(new Set<DeviceState>())
-const showLinks = ref(linksShown(matchMedia('(min-width: 900px)').matches))
+/** Hidden by default on a phone. */
+const showLinks = remembered('links', matchMedia('(min-width: 900px)').matches)
+/** The summary beside the plan, on a wide screen. */
+const showSide = remembered('side', true)
 </script>
 
 <script setup lang="ts">
@@ -20,10 +23,11 @@ import DeviceIcon from '../components/DeviceIcon.vue'
 import DeviceMark from '../components/DeviceMark.vue'
 import DevicePicker from '../components/DevicePicker.vue'
 import PlanMap from '../components/PlanMap.vue'
+import PlanSide from '../components/PlanSide.vue'
 import StateText from '../components/StateText.vue'
 import WholePlanButton from '../components/WholePlanButton.vue'
 import { allKinds, ambiguous, byName, iconOf, isOutside, kindKey, nextInSeries, placeOf, search, shortLabel } from '../devices'
-import { drawLinks, neighbours, rememberLinks, type LinkIntent } from '../links'
+import { drawLinks, neighbours, type LinkIntent } from '../links'
 import type { Marker } from '../markers'
 import { abandon, failed, lastDone, link as addLink, place, resend, shown, undoLast, unsaved } from '../placement'
 import { can, canLocally, errorMessage } from '../session'
@@ -37,6 +41,10 @@ const router = useRouter()
 const map = ref<InstanceType<typeof PlanMap>>()
 const query = matchMedia('(min-width: 900px)')
 const wide = ref(query.matches)
+/** Wide enough for the plan, a panel and the summary. */
+const widest = matchMedia('(min-width: 1200px)')
+const roomy = ref(widest.matches)
+const onRoom = (e: MediaQueryListEvent) => (roomy.value = e.matches)
 const onWidth = (e: MediaQueryListEvent) => (wide.value = e.matches)
 
 const plan = computed(() => plans.value.find((p) => p.id === planId.value) ?? plans.value[0])
@@ -63,6 +71,15 @@ const failing = computed(() => {
 })
 /** During the setup, devices come and go: only the markers tell it. */
 const alerting = computed(() => (currentEvent.value?.mode === 'live' ? alerts.value : []))
+const sideFits = computed(() => roomy.value && currentEvent.value?.active === true && !preview.value && !frame.value)
+const beside = computed(() => sideFits.value && showSide.value)
+/** The plan takes the freed space, unless somebody zoomed in. */
+async function toggleSide(): Promise<void> {
+  const whole = map.value?.whole
+  showSide.value = !showSide.value
+  await nextTick()
+  if (whole) map.value?.refit()
+}
 const arrived = computed(() => {
   const ids = arrivals.value.ids
   if (ids.size === 0) return ''
@@ -236,7 +253,6 @@ const markers = computed<Marker[]>(() => {
     })
 })
 
-watch(showLinks, rememberLinks)
 const drawing = computed(() =>
   drawLinks({
     devices: all.value,
@@ -484,11 +500,13 @@ const resized = computed(() => {
 onMounted(() => {
   document.addEventListener('keydown', onKey)
   query.addEventListener('change', onWidth)
+  widest.addEventListener('change', onRoom)
 })
 onBeforeUnmount(() => {
   clearTimeout(fading)
   document.removeEventListener('keydown', onKey)
   query.removeEventListener('change', onWidth)
+  widest.removeEventListener('change', onRoom)
 })
 </script>
 
@@ -512,138 +530,147 @@ onBeforeUnmount(() => {
   </div>
   <div v-else class="screen">
     <h1 class="spoken">{{ currentEvent.name }}, plan {{ plan.name }}</h1>
-    <nav v-if="!preview" class="tabs" aria-label="Plans">
+    <nav v-if="!preview" class="head" aria-label="Plans">
       <RouterLink class="event" to="/evenements" :aria-label="`Événement ${currentEvent.name}, changer`">{{ currentEvent.name }}</RouterLink>
-      <button v-for="p in plans" :key="p.id" type="button" :aria-current="p.id === plan.id" @click="planId = p.id">
-        <span class="name">{{ p.name }}</span>
-        <small class="placed">{{ counts[p.id] ?? 0 }} équipement{{ (counts[p.id] ?? 0) > 1 ? 's' : '' }}</small>
-        <span v-if="failing[p.id]" class="failing"><span class="spoken">, </span><span aria-hidden="true">✕ </span>{{ failing[p.id] }}<span class="spoken"> en panne</span></span>
+      <div class="tabs">
+        <button v-for="p in plans" :key="p.id" type="button" :aria-current="p.id === plan.id" @click="planId = p.id">
+          <span class="name">{{ p.name }}</span>
+          <small class="placed">{{ counts[p.id] ?? 0 }} équipement{{ (counts[p.id] ?? 0) > 1 ? 's' : '' }}</small>
+          <span v-if="failing[p.id]" class="failing"><span class="spoken">, </span><span aria-hidden="true">✕ </span>{{ failing[p.id] }}<span class="spoken"> en panne</span></span>
+        </button>
+      </div>
+      <button v-if="sideFits" type="button" class="side" :aria-expanded="showSide" @click="toggleSide">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5" /><path d="M15 4v16" /><path :d="showSide ? 'm8 9 3 3-3 3' : 'm11 9-3 3 3 3'" /></svg>
+        {{ showSide ? 'Masquer' : 'Afficher' }} le suivi
       </button>
     </nav>
-    <p v-else class="tabs title">Aperçu de {{ preview.fileName }}</p>
+    <p v-else class="head title">Aperçu de {{ preview.fileName }}</p>
 
-    <div class="stage">
-      <PlanMap
-        v-if="version"
-        ref="map"
-        :key="`${plan.id}-${version.kind}-${preview?.id ?? ''}`"
-        :plan-id="plan.id"
-        :version="version"
-        :render="original ? 'original' : dark ? 'dark' : 'light'"
-        :crop="plan.crop"
-        :markers="markers"
-        :selected="selectedId ?? anchor?.id ?? null"
-        :picking="picking"
-        :fitted="preview !== undefined"
-        :moving="moving"
-        :shortcut="can('editor') && !preview && !frame"
-        :frame="frame"
-        :lines="drawing.lines"
-        :references="frame || placingActive || linking ? [] : drawing.references"
-        @follow="follow"
-        @select="select"
-        @pick="commit"
-        @move="drop"
-        @grab="grab"
-        @frame="(f) => (frame = f)"
-      />
-      <div v-else class="page">
-        <p v-if="pending?.status === 'failed'" class="message error">La conversion de {{ pending.fileName }} a échoué.</p>
-        <p v-else role="status">Conversion du plan en cours… {{ pending?.step }}</p>
-        <RouterLink v-if="canLocally('editor')" to="/plans" class="button as-link">Voir les plans</RouterLink>
-      </div>
+    <div class="room">
+      <div class="stage">
+        <PlanMap
+          v-if="version"
+          ref="map"
+          :key="`${plan.id}-${version.kind}-${preview?.id ?? ''}`"
+          :plan-id="plan.id"
+          :version="version"
+          :render="original ? 'original' : dark ? 'dark' : 'light'"
+          :crop="plan.crop"
+          :markers="markers"
+          :selected="selectedId ?? anchor?.id ?? null"
+          :picking="picking"
+          :fitted="preview !== undefined"
+          :moving="moving"
+          :shortcut="can('editor') && !preview && !frame"
+          :frame="frame"
+          :lines="drawing.lines"
+          :references="frame || placingActive || linking ? [] : drawing.references"
+          @follow="follow"
+          @select="select"
+          @pick="commit"
+          @move="drop"
+          @grab="grab"
+          @frame="(f) => (frame = f)"
+        />
+        <div v-else class="page">
+          <p v-if="pending?.status === 'failed'" class="message error">La conversion de {{ pending.fileName }} a échoué.</p>
+          <p v-else role="status">Conversion du plan en cours… {{ pending?.step }}</p>
+          <RouterLink v-if="canLocally('editor')" to="/plans" class="button as-link">Voir les plans</RouterLink>
+        </div>
 
-      <div class="top">
-        <div v-if="failed.length" class="message warning floating" role="alert">
-          <strong>{{ failed.length === 1 ? `${failed[0]?.name} : placement non enregistré.` : `${failed.length} placements non enregistrés.` }}</strong>
-          {{ failed[0]?.error }}
-          <div class="wrap">
-            <button type="button" class="button small" @click="resend">Renvoyer</button>
-            <button type="button" class="button small" @click="abandon">Abandonner</button>
+        <div class="top" :class="{ shifted: wide && panel !== '' }">
+          <div v-if="failed.length" class="message warning floating" role="alert">
+            <strong>{{ failed.length === 1 ? `${failed[0]?.name} : placement non enregistré.` : `${failed.length} placements non enregistrés.` }}</strong>
+            {{ failed[0]?.error }}
+            <div class="wrap">
+              <button type="button" class="button small" @click="resend">Renvoyer</button>
+              <button type="button" class="button small" @click="abandon">Abandonner</button>
+            </div>
+          </div>
+          <button v-else-if="outside.length && !placingActive && !linking" type="button" class="message warning floating" @click="((listed = { title: 'Hors du plan, à replacer', ids: outside.map((d) => d.id) }), (panel = 'list'))">
+            {{ outside.length }} hors du plan : à replacer
+          </button>
+          <button v-if="alerting.length && !beside && !placingActive && !linking && !preview && !frame && panel === ''" type="button" class="message error floating" @click="((listed = { title: 'Pannes en cours', ids: alerting.map((o) => o.device.id) }), (panel = 'list'))">
+            <template v-if="alerting.length === 1 && alerting[0]">{{ outageText(alerting[0]) }}</template>
+            <template v-else>{{ alerting.length }} pannes : {{ alerting.slice(0, 2).map(outageText).join(' ; ') }}{{ alerting.length > 2 ? '…' : '' }}</template>
+          </button>
+          <div v-if="arrived" class="message success floating" role="status">{{ arrived }}</div>
+          <div v-if="notice" class="message success floating" role="status" @click="notice = ''">
+            {{ notice }} <button v-if="undoable && lastDone" type="button" class="link" @click.stop="undo">Annuler</button>
           </div>
         </div>
-        <button v-else-if="outside.length && !placingActive && !linking" type="button" class="message warning floating" @click="((listed = { title: 'Hors du plan, à replacer', ids: outside.map((d) => d.id) }), (panel = 'list'))">
-          {{ outside.length }} hors du plan : à replacer
-        </button>
-        <button v-if="alerting.length && !placingActive && !linking && !preview && !frame && panel === ''" type="button" class="message error floating" @click="((listed = { title: 'Pannes en cours', ids: alerting.map((o) => o.device.id) }), (panel = 'list'))">
-          <template v-if="alerting.length === 1 && alerting[0]">{{ outageText(alerting[0]) }}</template>
-          <template v-else>{{ alerting.length }} pannes : {{ alerting.slice(0, 2).map(outageText).join(' ; ') }}{{ alerting.length > 2 ? '…' : '' }}</template>
-        </button>
-        <div v-if="arrived" class="message success floating" role="status">{{ arrived }}</div>
-        <div v-if="notice" class="message success floating" role="status" @click="notice = ''">
-          {{ notice }} <button v-if="undoable && lastDone" type="button" class="link" @click.stop="undo">Annuler</button>
+
+        <svg v-if="placing && moving === null && !wide" class="crosshair" viewBox="0 0 60 60" aria-hidden="true">
+          <path class="halo" d="M30 2v20M30 38v20M2 30h20M38 30h20" />
+          <path d="M30 2v20M30 38v20M2 30h20M38 30h20" />
+          <circle cx="30" cy="30" r="2.5" />
+        </svg>
+
+        <div v-if="preview" class="bar">
+          <p v-if="isBlank(versionOf(plan)) && counts[plan.id]" class="message warning">Les équipements ont été posés sur un plan vide : ils ne tombent sans doute pas au bon endroit. Tu pourras les déplacer ensuite.</p>
+          <p v-else-if="resized && !isBlank(versionOf(plan))" class="message warning">Le format de page diffère du plan actuel. Vérifie que c'est le bon fichier.</p>
+          <p>
+            <strong>{{ counts[plan.id] ?? 0 }} équipements</strong> gardent leur position<template v-if="plan.crop">, et la zone affichée ne change pas</template><template v-if="outside.length">, dont {{ outside.length }} hors du nouveau plan</template>.
+            Vérifie qu'ils tombent au bon endroit.
+          </p>
+          <div class="actions">
+            <button type="button" class="button primary" @click="publish">Remplacer le plan</button>
+            <RouterLink class="button as-link" to="/plans">Retour</RouterLink>
+          </div>
+        </div>
+
+        <div v-else-if="frame" class="bar" :class="{ beside: wide }">
+          <p><strong>Zone affichée</strong></p>
+          <p class="soft">Fais glisser les quatre coins. Le reste du plan sera masqué pour tout le monde, sans déplacer d'équipement.</p>
+          <p v-if="hiddenByFrame" class="message warning">{{ hiddenByFrame }} équipement{{ hiddenByFrame > 1 ? 's' : '' }} hors de cette zone.</p>
+          <div class="wrap">
+            <button type="button" class="button primary" @click="saveFrame(frame)">Enregistrer</button>
+            <button v-if="plan.crop" type="button" class="button" @click="saveFrame(null)">Tout afficher</button>
+            <button type="button" class="button" @click="frame = null">Annuler</button>
+          </div>
+        </div>
+
+        <div v-else-if="placing" class="bar" :class="{ beside: wide }">
+          <WholePlanButton v-if="map && !map.whole" @click="map.fit()" />
+          <p class="device"><DeviceMark :device="placing" /> <strong>{{ placing.name }}</strong></p>
+          <p class="soft">
+            <template v-if="moving !== null">Fais-le glisser. {{ wide ? 'Clique sur' : 'Touche' }} un autre équipement pour le déplacer aussi.<template v-if="wide"> Sans passer par ici : Ctrl + glisser.</template></template>
+            <template v-else>{{ wide ? 'Clique sur le plan pour le poser. Ctrl + glisser déplace un équipement déjà posé.' : 'Déplace le plan pour amener le viseur au bon endroit.' }}</template>
+          </p>
+          <p v-if="anchor" class="soft">Maj + clic sur un autre équipement le relie à <strong>{{ anchor.name }}</strong>.<template v-if="moving === null"> Clique d'abord sur un équipement pour partir de lui.</template></p>
+          <button v-if="!wide && moving === null" type="button" class="button primary big" @click="placeHere">Placer ici</button>
+          <div class="wrap">
+            <button v-if="!wide && moving === null" type="button" class="button small" @click="openPicker">Choisir un autre</button>
+            <button v-if="lastDone" type="button" class="button small" @click="undo">Annuler : {{ lastDone.name }}</button>
+            <button type="button" class="button small" @click="stopPlacing">Terminer</button>
+          </div>
+        </div>
+
+        <div v-else-if="linking && selected && panel === ''" class="bar" :class="{ beside: wide }">
+          <WholePlanButton v-if="map && !map.whole" @click="map.fit()" />
+          <p class="device"><DeviceMark :device="selected" /> <strong>Relier {{ selected.name }}</strong></p>
+          <p class="soft">{{ wide ? 'Clique sur' : 'Touche' }} l'autre équipement sur le plan. Il peut être sur un autre plan.<template v-if="wide"> Plus rapide : sélectionne un équipement, puis Maj + clic sur l'autre.</template></p>
+          <div class="wrap">
+            <button type="button" class="button small" @click="openWith({ search: true })">Chercher par nom</button>
+            <button type="button" class="button small" @click="openWith(null)">Annuler</button>
+          </div>
+        </div>
+
+        <div v-else-if="(panel === '' || (wide && panel === 'details')) && version" class="tools">
+          <WholePlanButton v-if="map && !map.whole" @click="map.fit()" />
+          <button type="button" class="button round" aria-label="Rechercher" @click="panel = 'search'">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
+          </button>
+          <button type="button" class="button round" :class="{ on: hidden.size > 0 || hiddenStates.size > 0 }" aria-label="Affichage et filtres" @click="panel = 'options'">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+          </button>
+          <button type="button" class="button round" :class="{ on: showLinks }" :aria-pressed="showLinks" aria-label="Liens entre équipements" :title="showLinks ? 'Masquer les liens' : 'Afficher les liens'" @click="showLinks = !showLinks">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="3" /><circle cx="18" cy="6" r="3" /><path d="m8.2 15.8 7.6-7.6" /><path v-if="!showLinks" d="m4 4 16 16" /></svg>
+          </button>
+          <button v-if="can('editor')" type="button" class="button primary" @click="openPicker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Placer</button>
         </div>
       </div>
-
-      <svg v-if="placing && moving === null && !wide" class="crosshair" viewBox="0 0 60 60" aria-hidden="true">
-        <path class="halo" d="M30 2v20M30 38v20M2 30h20M38 30h20" />
-        <path d="M30 2v20M30 38v20M2 30h20M38 30h20" />
-        <circle cx="30" cy="30" r="2.5" />
-      </svg>
-
-      <div v-if="preview" class="bar">
-        <p v-if="isBlank(versionOf(plan)) && counts[plan.id]" class="message warning">Les équipements ont été posés sur un plan vide : ils ne tombent sans doute pas au bon endroit. Tu pourras les déplacer ensuite.</p>
-        <p v-else-if="resized && !isBlank(versionOf(plan))" class="message warning">Le format de page diffère du plan actuel. Vérifie que c'est le bon fichier.</p>
-        <p>
-          <strong>{{ counts[plan.id] ?? 0 }} équipements</strong> gardent leur position<template v-if="plan.crop">, et la zone affichée ne change pas</template><template v-if="outside.length">, dont {{ outside.length }} hors du nouveau plan</template>.
-          Vérifie qu'ils tombent au bon endroit.
-        </p>
-        <div class="actions">
-          <button type="button" class="button primary" @click="publish">Remplacer le plan</button>
-          <RouterLink class="button as-link" to="/plans">Retour</RouterLink>
-        </div>
-      </div>
-
-      <div v-else-if="frame" class="bar" :class="{ beside: wide }">
-        <p><strong>Zone affichée</strong></p>
-        <p class="soft">Fais glisser les quatre coins. Le reste du plan sera masqué pour tout le monde, sans déplacer d'équipement.</p>
-        <p v-if="hiddenByFrame" class="message warning">{{ hiddenByFrame }} équipement{{ hiddenByFrame > 1 ? 's' : '' }} hors de cette zone.</p>
-        <div class="wrap">
-          <button type="button" class="button primary" @click="saveFrame(frame)">Enregistrer</button>
-          <button v-if="plan.crop" type="button" class="button" @click="saveFrame(null)">Tout afficher</button>
-          <button type="button" class="button" @click="frame = null">Annuler</button>
-        </div>
-      </div>
-
-      <div v-else-if="placing" class="bar" :class="{ beside: wide }">
-        <WholePlanButton v-if="map && !map.whole" @click="map.fit()" />
-        <p class="device"><DeviceMark :device="placing" /> <strong>{{ placing.name }}</strong></p>
-        <p class="soft">
-          <template v-if="moving !== null">Fais-le glisser. {{ wide ? 'Clique sur' : 'Touche' }} un autre équipement pour le déplacer aussi.<template v-if="wide"> Sans passer par ici : Ctrl + glisser.</template></template>
-          <template v-else>{{ wide ? 'Clique sur le plan pour le poser. Ctrl + glisser déplace un équipement déjà posé.' : 'Déplace le plan pour amener le viseur au bon endroit.' }}</template>
-        </p>
-        <p v-if="anchor" class="soft">Maj + clic sur un autre équipement le relie à <strong>{{ anchor.name }}</strong>.<template v-if="moving === null"> Clique d'abord sur un équipement pour partir de lui.</template></p>
-        <button v-if="!wide && moving === null" type="button" class="button primary big" @click="placeHere">Placer ici</button>
-        <div class="wrap">
-          <button v-if="!wide && moving === null" type="button" class="button small" @click="openPicker">Choisir un autre</button>
-          <button v-if="lastDone" type="button" class="button small" @click="undo">Annuler : {{ lastDone.name }}</button>
-          <button type="button" class="button small" @click="stopPlacing">Terminer</button>
-        </div>
-      </div>
-
-      <div v-else-if="linking && selected && panel === ''" class="bar" :class="{ beside: wide }">
-        <WholePlanButton v-if="map && !map.whole" @click="map.fit()" />
-        <p class="device"><DeviceMark :device="selected" /> <strong>Relier {{ selected.name }}</strong></p>
-        <p class="soft">{{ wide ? 'Clique sur' : 'Touche' }} l'autre équipement sur le plan. Il peut être sur un autre plan.<template v-if="wide"> Plus rapide : sélectionne un équipement, puis Maj + clic sur l'autre.</template></p>
-        <div class="wrap">
-          <button type="button" class="button small" @click="openWith({ search: true })">Chercher par nom</button>
-          <button type="button" class="button small" @click="openWith(null)">Annuler</button>
-        </div>
-      </div>
-
-      <div v-else-if="(panel === '' || (wide && panel === 'details')) && version" class="tools">
-        <WholePlanButton v-if="map && !map.whole" @click="map.fit()" />
-        <button type="button" class="button round" aria-label="Rechercher" @click="panel = 'search'">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
-        </button>
-        <button type="button" class="button round" :class="{ on: hidden.size > 0 || hiddenStates.size > 0 }" aria-label="Affichage et filtres" @click="panel = 'options'">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
-        </button>
-        <button type="button" class="button round" :class="{ on: showLinks }" :aria-pressed="showLinks" aria-label="Liens entre équipements" :title="showLinks ? 'Masquer les liens' : 'Afficher les liens'" @click="showLinks = !showLinks">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="3" /><circle cx="18" cy="6" r="3" /><path d="m8.2 15.8 7.6-7.6" /><path v-if="!showLinks" d="m4 4 16 16" /></svg>
-        </button>
-        <button v-if="can('editor')" type="button" class="button primary" @click="openPicker">Placer</button>
-      </div>
+      <PlanSide v-if="beside" @show="show" />
     </div>
 
     <BottomSheet v-if="panel === 'details' && selected" :title="selected.name" @close="close">
@@ -717,67 +744,85 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 0;
 }
+.room {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.head {
+  flex: none;
+  margin: 0;
+  background: var(--chrome);
+  color: var(--on-chrome);
+}
+/* 44 px to touch, of which the plans cover the last ones. */
+.event {
+  display: inline-flex;
+  align-items: flex-start;
+  max-width: 100%;
+  height: 44px;
+  padding: 8px 12px 0;
+  overflow: hidden;
+  color: var(--chrome-soft);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.head.title {
+  padding: 12px 16px;
+  font-weight: 600;
+}
 .tabs {
   position: relative; /* holds the hidden words of the buttons */
   display: flex;
-  flex: none;
-  margin: 0;
+  gap: 6px;
+  margin-top: -14px;
+  padding: 0 12px 10px;
   overflow-x: auto;
-  border-bottom: 1px solid var(--border-soft);
-  background: var(--surface);
-}
-.event {
-  display: flex;
-  flex: none;
-  align-items: center;
-  max-width: 130px;
-  min-height: 44px;
-  padding: 6px 12px;
-  border-right: 1px solid var(--border-soft);
-  color: var(--accent);
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-.tabs.title {
-  padding: 10px 14px;
-  font-weight: 600;
 }
 /* The name above, the number of devices below, the outages beside both. */
 .tabs button {
   position: relative;
   display: grid;
-  flex: 1 0 auto;
+  flex: none;
   grid-template-columns: auto auto;
   align-content: center;
   align-items: center;
-  justify-content: center;
   column-gap: 8px;
   max-width: 260px;
-  min-height: 44px;
-  padding: 5px 14px 3px;
+  min-width: 44px;
+  min-height: 46px;
+  padding: 3px 14px;
   border: 0;
-  border-bottom: 3px solid transparent;
+  border-radius: 12px;
   background: none;
-  color: var(--text-soft);
+  color: var(--on-chrome);
   font: inherit;
+  text-align: left;
   cursor: pointer;
 }
 .tabs button[aria-current='true'] {
-  border-bottom-color: var(--accent);
-  color: var(--accent);
+  background: var(--on-chrome);
+  color: var(--chrome);
+}
+.tabs button:focus-visible {
+  outline-color: var(--on-chrome);
+  outline-offset: -4px;
+}
+.tabs button[aria-current='true']:focus-visible {
+  outline-color: var(--chrome);
 }
 .name {
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 .placed {
   grid-row: 2;
   grid-column: 1;
-  color: var(--text-soft);
+  color: inherit;
   font-size: 0.75rem;
-  line-height: 1.3;
+  line-height: 1.2;
 }
 .failing {
   grid-row: 1 / 3;
@@ -788,6 +833,70 @@ onBeforeUnmount(() => {
   color: var(--on-down);
   font-size: 0.8125rem;
   font-weight: 700;
+}
+/* Above the panel that it shows and hides. */
+.side {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0 12px 0 auto;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.side svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* On a computer, the navigation is already above, in the same colour. */
+@media (min-width: 900px) {
+  .head {
+    border-bottom: 1px solid var(--border-soft);
+    background: var(--surface);
+    color: var(--text);
+  }
+  nav.head {
+    display: flex;
+    align-items: center;
+  }
+  .event {
+    flex: none;
+    align-items: center;
+    max-width: 260px;
+    padding: 0 6px 0 18px;
+    color: var(--accent);
+  }
+  .tabs {
+    min-width: 0;
+    margin: 0;
+    padding: 8px 12px;
+  }
+  .tabs button {
+    color: var(--text);
+  }
+  .tabs button[aria-current='true'] {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .tabs button:focus-visible {
+    outline-color: var(--accent);
+  }
+  .tabs button[aria-current='true']:focus-visible {
+    outline-color: var(--on-accent);
+  }
 }
 .words {
   display: block;
@@ -805,6 +914,11 @@ onBeforeUnmount(() => {
   gap: 8px;
   pointer-events: none;
 }
+/* Beside the open panel and the zoom buttons, never behind them. */
+.top.shifted {
+  right: 64px;
+  left: 404px;
+}
 .floating {
   max-width: 520px;
   min-height: 44px;
@@ -812,9 +926,12 @@ onBeforeUnmount(() => {
   box-shadow: 0 2px 10px rgb(0 0 0 / 25%);
   pointer-events: auto;
 }
+button.floating.error {
+  background: var(--down);
+  color: var(--on-down);
+}
 button.floating {
-  border-width: 0 0 0 4px;
-  border-style: solid;
+  border: 0;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -831,6 +948,19 @@ button.floating {
   min-height: 48px;
   box-shadow: 0 2px 10px rgb(0 0 0 / 25%);
 }
+.tools .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 12px;
+}
+.tools svg {
+  width: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
 .round {
   width: 48px;
   padding: 11px;
@@ -841,10 +971,6 @@ button.floating {
 }
 .round svg {
   display: block;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
 }
 .crosshair {
   position: absolute;
@@ -860,7 +986,7 @@ button.floating {
   pointer-events: none;
 }
 .crosshair .halo {
-  stroke: var(--bg);
+  stroke: var(--plan);
   stroke-width: 6;
 }
 .bar {
@@ -888,7 +1014,7 @@ button.floating {
   left: auto;
   max-width: 360px;
   border: 1px solid var(--border-soft);
-  border-radius: 12px;
+  border-radius: 18px;
 }
 .device {
   display: flex;

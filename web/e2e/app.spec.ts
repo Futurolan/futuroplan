@@ -40,7 +40,7 @@ test('every screen fits a phone, in both themes', async ({ page }, info) => {
     await page.goto('/compte')
     await page.getByLabel(theme).check()
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
-    expect(bg).toBe(theme === 'Sombre' ? 'rgb(20, 24, 31)' : 'rgb(255, 255, 255)')
+    expect(bg).toBe(theme === 'Sombre' ? 'rgb(23, 23, 58)' : 'rgb(243, 243, 251)')
     for (const path of ['/menu', '/equipements', '/import', '/plans', '/liens', '/decouverte', '/ecrans', '/historique', '/evenements', '/icones', '/utilisateurs', '/systeme', '/compte', '/a-propos']) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

@@ -85,6 +85,31 @@ function drawTiles(): void {
   }
 }
 
+/**
+ * The dark tiles are made once, in grey. This gives them the colour of the
+ * theme: a filter on the whole map would slow the zoom down on a phone.
+ */
+let shade: L.LayerGroup | undefined
+const clear = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
+function drawShade(): void {
+  shade?.remove()
+  shade = undefined
+  if (!map || props.render !== 'dark') return
+  const { width, height } = props.version
+  const far = 10 * Math.max(width, height)
+  shade = L.layerGroup([
+    L.imageOverlay(clear, area(), { pane: 'shade', className: 'plan-shade' }),
+    // What the last tiles draw beyond the edge of the plan.
+    L.polygon(
+      [
+        [[-far, -far], [-far, far], [far, far], [far, -far]],
+        [[0, 0], [0, width], [height, width], [height, 0]],
+      ],
+      { pane: 'shade', className: 'plan-edge', interactive: false, stroke: false, fillOpacity: 1 },
+    ),
+  ]).addTo(map)
+}
+
 function drawMask(): void {
   mask?.remove()
   mask = undefined
@@ -401,6 +426,7 @@ onMounted(() => {
     maxBoundsViscosity: 0.8,
     ...(props.still ? { dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, zoomSnap: 0 } : {}),
   })
+  map.createPane('shade').style.zIndex = '300' // above the tiles, under the links
   map.createPane('wires').style.zIndex = '350' // above the tiles, under the mask and the markers
   // A mouse has no pinch gesture.
   if (!props.still && matchMedia('(pointer: fine)').matches) L.control.zoom({ position: 'topright', zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer' }).addTo(map)
@@ -412,6 +438,7 @@ onMounted(() => {
   layer.addTo(map)
   tags.addTo(map)
   drawTiles()
+  drawShade()
   drawMask()
   drawHandles()
   drawLines()
@@ -452,7 +479,10 @@ onBeforeUnmount(() => {
   map = undefined
 })
 
-watch(() => [props.version.id, props.render], drawTiles)
+watch(() => [props.version.id, props.render], () => {
+  drawTiles()
+  drawShade()
+})
 watch(
   () => [props.version.id, props.crop],
   () => {
@@ -484,6 +514,12 @@ watch(() => [props.lines, props.still?.magnify], drawLines)
 watch(() => [props.references, props.selected], drawReferences)
 
 defineExpose({
+  /** The whole area again, after a change of the space around the map. */
+  refit: () => {
+    map?.invalidateSize({ pan: false })
+    limit()
+    fit()
+  },
   /** Position under the crosshair. */
   center: () => {
     const c = map?.getCenter()
@@ -519,7 +555,7 @@ const views = new Map<number, { center: L.LatLng; zoom: number }>()
 .map {
   width: 100%;
   height: 100%;
-  background: var(--bg);
+  background: var(--plan);
   /* The levels of Leaflet stay inside. */
   isolation: isolate;
   font: inherit;
@@ -527,8 +563,12 @@ const views = new Map<number, { center: L.LatLng; zoom: number }>()
 .map[data-picking] {
   cursor: crosshair;
 }
-.map :deep(.plan-mask) {
-  fill: var(--bg);
+.map :deep(.plan-shade) {
+  background: var(--plan-shade);
+}
+.map :deep(.plan-mask),
+.map :deep(.plan-edge) {
+  fill: var(--plan);
 }
 .map :deep(.plan-mask.choosing) {
   stroke: var(--accent);
@@ -585,7 +625,7 @@ const views = new Map<number, { center: L.LatLng; zoom: number }>()
   padding: 0 5px;
   border: 2px solid var(--load-mid);
   border-radius: 9px;
-  background: var(--bg);
+  background: var(--surface);
   color: var(--text);
   font-size: 12px;
   font-weight: 700;

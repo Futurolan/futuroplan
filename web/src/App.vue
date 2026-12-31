@@ -31,6 +31,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', refresh))
     <SetUp v-if="session.setupRequired && !user" />
     <SignIn v-else-if="!user" />
     <div v-else class="app" :class="{ full: $route.meta.full, stale: !online || frozenSince }">
+      <AppNav />
       <UpdateBar />
       <NoticeBar />
       <!-- What is shown must never pass for current when it is not. -->
@@ -50,7 +51,6 @@ onUnmounted(() => document.removeEventListener('visibilitychange', refresh))
         <button type="button" class="button small" @click="viewEvent(activeEvent)">Revenir à {{ activeEvent.name }}</button>
       </div>
       <main :class="{ page: !$route.meta.full }"><RouterView /></main>
-      <AppNav />
       <ConfirmDialog />
     </div>
   </template>

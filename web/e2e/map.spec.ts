@@ -511,6 +511,29 @@ test.describe('on a computer', () => {
     await expect.poll(async () => Object.keys(await positions(page)).length).toBe(before)
   })
 
+  test('the summary beside the plan can be hidden, and stays so', async ({ page }, info) => {
+    await signIn(page, accounts.viewer)
+    const side = page.getByRole('complementary', { name: 'Suivi' })
+    const width = async () => (await page.locator('.map').boundingBox())?.width ?? 0
+    await expect(side).toBeVisible()
+    const narrow = await width()
+    await page.getByRole('button', { name: 'Masquer le suivi' }).click()
+    await expect(side).toHaveCount(0)
+    expect(await width()).toBeGreaterThan(narrow + 300)
+    await expect(page.getByRole('button', { name: 'Voir tout le plan' })).toHaveCount(0)
+    await checkLayout(page)
+    await drawn(page)
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-suivi-masque.png` })
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Afficher le suivi' })).toBeVisible()
+    await expect(side).toHaveCount(0)
+    await page.getByRole('button', { name: 'Afficher le suivi' }).click()
+    await expect(side).toBeVisible()
+    await expect.poll(width).toBe(narrow)
+    await expect(page.getByRole('button', { name: 'Voir tout le plan' })).toHaveCount(0)
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-suivi-affiche.png` })
+  })
+
   test('the message of a move goes away by itself', async ({ page }) => {
     await page.clock.install()
     await signIn(page, accounts.editor)

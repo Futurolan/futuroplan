@@ -1,6 +1,6 @@
 <script lang="ts">
 import { ref } from 'vue'
-import { linksShown } from '../links'
+import { remembered } from '../remembered'
 import type { DeviceState } from '../status'
 
 // Kept when leaving the page and coming back.
@@ -8,7 +8,10 @@ const planId = ref(0)
 const original = ref(false)
 const hidden = ref(new Set<string>())
 const hiddenStates = ref(new Set<DeviceState>())
-const showLinks = ref(linksShown(matchMedia('(min-width: 900px)').matches))
+/** Hidden by default on a phone. */
+const showLinks = remembered('links', matchMedia('(min-width: 900px)').matches)
+/** The summary beside the plan, on a wide screen. */
+const showSide = remembered('side', true)
 </script>
 
 <script setup lang="ts">
@@ -24,7 +27,7 @@ import PlanSide from '../components/PlanSide.vue'
 import StateText from '../components/StateText.vue'
 import WholePlanButton from '../components/WholePlanButton.vue'
 import { allKinds, ambiguous, byName, iconOf, isOutside, kindKey, nextInSeries, placeOf, search, shortLabel } from '../devices'
-import { drawLinks, neighbours, rememberLinks, type LinkIntent } from '../links'
+import { drawLinks, neighbours, type LinkIntent } from '../links'
 import type { Marker } from '../markers'
 import { abandon, failed, lastDone, link as addLink, place, resend, shown, undoLast, unsaved } from '../placement'
 import { can, canLocally, errorMessage } from '../session'
@@ -68,7 +71,15 @@ const failing = computed(() => {
 })
 /** During the setup, devices come and go: only the markers tell it. */
 const alerting = computed(() => (currentEvent.value?.mode === 'live' ? alerts.value : []))
-const beside = computed(() => roomy.value && currentEvent.value?.active === true && !preview.value && !frame.value)
+const sideFits = computed(() => roomy.value && currentEvent.value?.active === true && !preview.value && !frame.value)
+const beside = computed(() => sideFits.value && showSide.value)
+/** The plan takes the freed space, unless somebody zoomed in. */
+async function toggleSide(): Promise<void> {
+  const whole = map.value?.whole
+  showSide.value = !showSide.value
+  await nextTick()
+  if (whole) map.value?.refit()
+}
 const arrived = computed(() => {
   const ids = arrivals.value.ids
   if (ids.size === 0) return ''
@@ -242,7 +253,6 @@ const markers = computed<Marker[]>(() => {
     })
 })
 
-watch(showLinks, rememberLinks)
 const drawing = computed(() =>
   drawLinks({
     devices: all.value,
@@ -529,6 +539,10 @@ onBeforeUnmount(() => {
           <span v-if="failing[p.id]" class="failing"><span class="spoken">, </span><span aria-hidden="true">✕ </span>{{ failing[p.id] }}<span class="spoken"> en panne</span></span>
         </button>
       </div>
+      <button v-if="sideFits" type="button" class="side" :aria-expanded="showSide" @click="toggleSide">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5" /><path d="M15 4v16" /><path :d="showSide ? 'm8 9 3 3-3 3' : 'm11 9-3 3 3 3'" /></svg>
+        {{ showSide ? 'Masquer' : 'Afficher' }} le suivi
+      </button>
     </nav>
     <p v-else class="head title">Aperçu de {{ preview.fileName }}</p>
 
@@ -820,6 +834,33 @@ onBeforeUnmount(() => {
   font-size: 0.8125rem;
   font-weight: 700;
 }
+/* Above the panel that it shows and hides. */
+.side {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0 12px 0 auto;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.side svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 /* On a computer, the navigation is already above, in the same colour. */
 @media (min-width: 900px) {
   .head {
@@ -839,6 +880,7 @@ onBeforeUnmount(() => {
     color: var(--accent);
   }
   .tabs {
+    min-width: 0;
     margin: 0;
     padding: 8px 12px;
   }

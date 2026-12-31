@@ -514,6 +514,12 @@ watch(() => [props.lines, props.still?.magnify], drawLines)
 watch(() => [props.references, props.selected], drawReferences)
 
 defineExpose({
+  /** The whole area again, after a change of the space around the map. */
+  refit: () => {
+    map?.invalidateSize({ pan: false })
+    limit()
+    fit()
+  },
   /** Position under the crosshair. */
   center: () => {
     const c = map?.getCenter()

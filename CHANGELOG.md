@@ -9,7 +9,7 @@ Ce qui change dans FuturoPLAN, du plus récent au plus ancien. Le détail techni
 #### Ajouté
 
 - **Résumé des pannes en tête du Suivi** : le nombre de pannes en grand, puis une barre et le détail par état. Chaque état ouvre la liste des équipements concernés.
-- **Suivi à côté du plan**, sur un écran d'ordinateur assez large : résumé, pannes en cours et avancement. Un clic sur une panne montre l'équipement sur le plan.
+- **Suivi à côté du plan**, sur un écran d'ordinateur assez large : résumé, pannes en cours et avancement. Un clic sur une panne montre l'équipement sur le plan. Le bouton « Masquer le suivi », en haut à droite, laisse toute la place au plan. Le choix est gardé sur l'appareil.
 
 #### Modifié
 

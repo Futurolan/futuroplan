@@ -2,7 +2,7 @@
 
 Ce qui change dans FuturoPLAN, du plus récent au plus ancien. Le détail technique est dans l'historique Git.
 
-## Non publié
+## 1.0.0 (31 décembre 2026)
 
 ### Nouveau design « Indigo » (31 décembre 2026)
 

@@ -78,7 +78,7 @@ fieldset {
   width: 52px;
   height: 52px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--bg);
   cursor: pointer;
 }

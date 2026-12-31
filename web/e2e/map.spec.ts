@@ -414,9 +414,9 @@ test.describe('on a computer', () => {
       const box = await page.locator('.map').boundingBox()
       await page.mouse.click((box?.x ?? 0) + x, (box?.y ?? 0) + y)
     }
-    await at(600, 300)
+    await at(425, 300)
     await expect(page.locator('.bar .device strong')).toHaveText('sw-5200tx-037')
-    await at(700, 300)
+    await at(525, 300)
     await expect(page.locator('.bar .device strong')).toHaveText('sw-5200tx-038')
     await expect.poll(async () => Object.keys(await positions(page)).length).toBe(before + 2)
     await drawn(page)
@@ -431,13 +431,13 @@ test.describe('on a computer', () => {
     await page.getByRole('button', { name: /^Placer/ }).click()
     await page.locator('.sheet').getByRole('button', { name: 'sw-5200tx-038' }).click()
     const box = await page.locator('.map').boundingBox()
-    await page.mouse.click((box?.x ?? 0) + 900, (box?.y ?? 0) + 200)
+    await page.mouse.click((box?.x ?? 0) + 725, (box?.y ?? 0) + 200)
     const bar = page.locator('.bar .device strong')
     await expect(bar).toHaveText('sw-5200tx-039')
     await expect.poll(async () => (await positions(page))['sw-5200tx-038']).toBeDefined()
     const before = await positions(page)
     // Close enough to tell the devices apart.
-    await page.mouse.move((box?.x ?? 0) + 900, (box?.y ?? 0) + 200)
+    await page.mouse.move((box?.x ?? 0) + 725, (box?.y ?? 0) + 200)
     for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -200)
     const marker = page.getByRole('button', { name: /^sw-5200tx-038,/ }).locator('.marker')
     await expect(marker).toBeVisible()
@@ -454,7 +454,7 @@ test.describe('on a computer', () => {
     await page.keyboard.press('Control+z')
     await expect.poll(() => positions(page)).toEqual(before)
     await expect(bar).toHaveText('sw-5200tx-039')
-    await page.mouse.click((box?.x ?? 0) + 700, (box?.y ?? 0) + 500)
+    await page.mouse.click((box?.x ?? 0) + 525, (box?.y ?? 0) + 500)
     await expect.poll(async () => (await positions(page))['sw-5200tx-039']).toBeDefined()
   })
 
@@ -469,13 +469,13 @@ test.describe('on a computer', () => {
     const before = Object.keys(await positions(page)).length
     const links = async () => ((await (await page.request.get('/api/state')).json()) as { links: unknown[] }).links.length
     const linked = await links()
-    await at(885, 240)
+    await at(710, 240)
     await expect(page.locator('.bar .device strong')).toHaveText(second)
-    await at(915, 270)
+    await at(740, 270)
     await expect.poll(async () => Object.keys(await positions(page)).length).toBe(before + 2)
     const marker = (name: string) => page.locator(`.map .marker-point[aria-label^="${name}"] .marker`)
     // Close enough to tell the devices apart.
-    await page.mouse.move((box?.x ?? 0) + 900, (box?.y ?? 0) + 255)
+    await page.mouse.move((box?.x ?? 0) + 725, (box?.y ?? 0) + 255)
     for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -200)
     await page.waitForTimeout(600)
     // The zoomed plan stays inside its frame.
@@ -490,7 +490,7 @@ test.describe('on a computer', () => {
     await page.screenshot({ path: `test-results/screens/${info.project.name}-lier-en-placant.png` })
     // A target just missed neither places nor links anything, and the next one still waits.
     await page.keyboard.down('Shift')
-    await at(620, 250)
+    await at(445, 250)
     await page.keyboard.up('Shift')
     await expect(page.locator('.bar .device strong')).toHaveText(waitingFor ?? '')
     expect(Object.keys(await positions(page))).toHaveLength(before + 2)

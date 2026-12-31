@@ -139,7 +139,7 @@ test('each state is visible on the map and in the lists, in both themes', async 
     await page.screenshot({ path: `test-results/screens/${info.project.name}-${theme}-suivi.png`, fullPage: true })
   }
   // From the counter to the list.
-  await page.getByRole('link', { name: /2\s+en panne/ }).first().click()
+  await page.getByRole('navigation', { name: 'Répartition des équipements' }).getByRole('link', { name: /2\s+en panne/ }).first().click()
   await expect(page.getByLabel('État')).toHaveValue('down')
   await expect(page.locator('.row')).toHaveCount(2)
   await checkLayout(page)

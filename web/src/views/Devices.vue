@@ -8,6 +8,7 @@ import DeviceDetails from '../components/DeviceDetails.vue'
 import DeviceForm from '../components/DeviceForm.vue'
 import DeviceMark from '../components/DeviceMark.vue'
 import EventLine from '../components/EventLine.vue'
+import FilterChip from '../components/FilterChip.vue'
 import NeighbourPicker from '../components/NeighbourPicker.vue'
 import SeriesForm from '../components/SeriesForm.vue'
 import { confirm } from '../confirm'
@@ -48,7 +49,7 @@ const tests: Record<string, { label: string; test: (d: Device) => boolean }> = {
 const situations = computed(() =>
   Object.entries(tests)
     .filter(([key, t]) => key === where.value || !['same', 'outside', 'archived'].includes(key) || all.value.some(t.test))
-    .map(([key, t]) => ({ key, label: t.label })),
+    .map(([key, t]) => ({ value: key, label: t.label })),
 )
 const models = computed(() => [...new Set(devices.value.map((d) => d.model))].filter(Boolean).sort())
 const list = computed(() =>
@@ -168,27 +169,13 @@ function added(message: string) {
   </template>
 
   <div class="field"><input v-model="query" type="search" placeholder="Nom, numéro ou IP" aria-label="Rechercher" autocapitalize="none" autocomplete="off" spellcheck="false" /></div>
-  <div class="columns filters">
-    <select v-model="where" aria-label="Situation">
-      <option v-for="w in situations" :key="w.key" :value="w.key">{{ w.label }}</option>
-    </select>
-    <select v-model="condition" aria-label="État">
-      <option value="">Tous les états</option>
-      <option v-for="s in states" :key="s" :value="s">{{ stateNames[s] }}</option>
-    </select>
-    <select v-model="type" aria-label="Type">
-      <option value="">Tous les types</option>
-      <option v-for="t in state?.types" :key="t.key" :value="t.key">{{ t.name }}</option>
-    </select>
-    <select v-model="role" aria-label="Rôle">
-      <option :value="0">Tous les rôles</option>
-      <option v-for="r in state?.roles" :key="r.id" :value="r.id">{{ r.name }}</option>
-    </select>
-    <select v-model="model" aria-label="Modèle">
-      <option value="">Tous les modèles</option>
-      <option v-for="m in models" :key="m">{{ m }}</option>
-    </select>
-    <button v-if="filtering" type="button" class="button small" aria-label="Réinitialiser les filtres et la recherche" @click="reset">Réinitialiser</button>
+  <div class="wrap filters">
+    <FilterChip v-model="where" label="Situation" none="all" :options="situations" />
+    <FilterChip v-model="condition" label="État" none="" :options="[{ value: '', label: 'Tous les états' }, ...states.map((s) => ({ value: s, label: stateNames[s] }))]" />
+    <FilterChip v-model="type" label="Type" none="" :options="[{ value: '', label: 'Tous les types' }, ...(state?.types ?? []).map((t) => ({ value: t.key, label: t.name }))]" />
+    <FilterChip v-model="role" label="Rôle" :none="0" :options="[{ value: 0, label: 'Tous les rôles' }, ...(state?.roles ?? []).map((r) => ({ value: r.id, label: r.name }))]" />
+    <FilterChip v-model="model" label="Modèle" none="" :options="[{ value: '', label: 'Tous les modèles' }, ...models.map((m) => ({ value: m, label: m }))]" />
+    <button v-if="filtering" type="button" class="link" aria-label="Réinitialiser les filtres et la recherche" @click="reset">Réinitialiser</button>
   </div>
   <p v-if="same.size && where !== 'same'" class="message warning">
     {{ same.size }} équipements placés ont la même icône et le même numéro qu'un autre : leur modèle est ajouté sur le plan pour les distinguer.
@@ -244,7 +231,11 @@ function added(message: string) {
 
 <style scoped>
 .add {
+  gap: 6px;
   margin-bottom: 14px;
+}
+.add .button {
+  padding: 8px;
 }
 .filters {
   gap: 8px;
@@ -290,7 +281,7 @@ function added(message: string) {
 }
 .selection {
   position: sticky;
-  bottom: calc(68px + env(safe-area-inset-bottom));
+  bottom: calc(8px + var(--nav-bottom));
   display: grid;
   gap: 8px;
   margin-top: 12px;

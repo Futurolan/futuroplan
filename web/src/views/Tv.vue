@@ -276,14 +276,15 @@ header {
   align-items: center;
   gap: 1.5em;
   padding: 0.4em 0.8em;
-  border-bottom: 1px solid var(--border-soft);
-  background: var(--surface);
+  background: var(--chrome);
+  color: var(--on-chrome);
 }
 .titles {
   flex: 1;
   min-width: 0;
 }
 header h1 {
+  font-stretch: 118%;
   overflow: hidden;
   font-size: 1.6em;
   line-height: 1.2;
@@ -291,25 +292,28 @@ header h1 {
   white-space: nowrap;
 }
 header p {
-  color: var(--text-soft);
+  color: var(--chrome-soft);
 }
 .dot {
   display: inline-block;
   width: 0.5em;
   height: 0.5em;
   margin-right: 0.35em;
-  border: 2px solid var(--border);
+  border: 2px solid var(--chrome-soft);
   border-radius: 50%;
 }
 .dot.on {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--on-chrome);
+  background: var(--on-chrome);
 }
 .counts {
   display: flex;
   gap: 1.4em;
   margin: 0;
-  padding: 0;
+  padding: 0.3em 0.9em;
+  border-radius: 0.6em;
+  background: var(--surface);
+  color: var(--text);
   list-style: none;
 }
 .counts li {
@@ -338,6 +342,7 @@ header p {
   opacity: 0.55;
 }
 time {
+  font-stretch: 118%;
   font-size: 2.4em;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

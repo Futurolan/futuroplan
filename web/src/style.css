@@ -1,13 +1,20 @@
+@font-face {
+  font-family: Saira;
+  src: url('./assets/fonts/saira.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 50% 125%;
+  font-display: swap;
+}
 /* Colours live here only. Components use the variables. */
 :root {
   color-scheme: light;
-  --bg: #ffffff;
-  --surface: #f3f5f8;
-  --border: #7c8694;
-  --border-soft: #d5dae1;
-  --text: #161b22;
-  --text-soft: #515b68;
-  --accent: #1f5fbf;
+  --bg: #f3f3fb;
+  --surface: #ffffff;
+  --border: #8183ab;
+  --border-soft: #d7d8ec;
+  --text: #1b1b3d;
+  --text-soft: #575980;
+  --accent: #3a3a94;
   --on-accent: #ffffff;
   --danger: #b3261e;
   --danger-bg: #fdecea;
@@ -16,32 +23,36 @@
   --success: #1b6b34;
   --success-bg: #e4f5e9;
   --paper: #ffffff;
-  --up: #11804a;
+  --up: #0f7a45;
   --on-up: #ffffff;
   --down: #cc1f2b;
   --on-down: #ffffff;
   --cut: #a84a00;
   --on-cut: #ffffff;
-  --idle: #5c6673;
+  --idle: #5b5e80;
   --on-idle: #ffffff;
   --link: #3d6a9e;
-  --load-low: #11804a;
+  --load-low: #0f7a45;
   --load-mid: #cf7400;
   --load-high: #cc1f2b;
   --sent: #2a78d6;
   --received: #d9581f;
+  --chrome: #30307f;
+  --on-chrome: #ffffff;
+  --chrome-soft: #d3d5ff;
+  --plan: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #14181f;
-    --surface: #1e242d;
-    --border: #7b8696;
-    --border-soft: #343c48;
-    --text: #e4e8ee;
-    --text-soft: #a7b0bd;
-    --accent: #8ab8ff;
-    --on-accent: #0d1a2e;
+    --bg: #17173a;
+    --surface: #23234f;
+    --border: #8083c4;
+    --border-soft: #3e3e78;
+    --text: #eeeefb;
+    --text-soft: #b5b6de;
+    --accent: #b4b8ff;
+    --on-accent: #17173a;
     --danger: #ffb0a8;
     --danger-bg: #43201d;
     --warning: #ffd27a;
@@ -51,31 +62,35 @@
     --paper: #ffffff;
     --up: #35d07f;
     --on-up: #0c1f14;
-    --down: #ff6166;
+    --down: #ff6b70;
     --on-down: #1c0a0b;
     --cut: #ff9f43;
     --on-cut: #241200;
-    --idle: #97a1af;
-    --on-idle: #14181f;
+    --idle: #a6a9d0;
+    --on-idle: #17173a;
     --link: #86aedd;
     --load-low: #35d07f;
     --load-mid: #f5a623;
-    --load-high: #ff6166;
-    --sent: #3987e5;
-    --received: #d95926;
+    --load-high: #ff6b70;
+    --sent: #5b9bf0;
+    --received: #f07a45;
+    --chrome: #34348a;
+    --on-chrome: #ffffff;
+    --chrome-soft: #d3d5ff;
+    --plan: #17173a;
   }
 }
 /* Same values as above: CSS cannot share a block between a media query and an attribute. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #14181f;
-  --surface: #1e242d;
-  --border: #7b8696;
-  --border-soft: #343c48;
-  --text: #e4e8ee;
-  --text-soft: #a7b0bd;
-  --accent: #8ab8ff;
-  --on-accent: #0d1a2e;
+  --bg: #17173a;
+  --surface: #23234f;
+  --border: #8083c4;
+  --border-soft: #3e3e78;
+  --text: #eeeefb;
+  --text-soft: #b5b6de;
+  --accent: #b4b8ff;
+  --on-accent: #17173a;
   --danger: #ffb0a8;
   --danger-bg: #43201d;
   --warning: #ffd27a;
@@ -85,18 +100,36 @@
   --paper: #ffffff;
   --up: #35d07f;
   --on-up: #0c1f14;
-  --down: #ff6166;
+  --down: #ff6b70;
   --on-down: #1c0a0b;
   --cut: #ff9f43;
   --on-cut: #241200;
-  --idle: #97a1af;
-  --on-idle: #14181f;
+  --idle: #a6a9d0;
+  --on-idle: #17173a;
   --link: #86aedd;
   --load-low: #35d07f;
   --load-mid: #f5a623;
-  --load-high: #ff6166;
-  --sent: #3987e5;
-  --received: #d95926;
+  --load-high: #ff6b70;
+  --sent: #5b9bf0;
+  --received: #f07a45;
+  --chrome: #34348a;
+  --on-chrome: #ffffff;
+  --chrome-soft: #d3d5ff;
+  --plan: #17173a;
+}
+
+/* Height of the navigation: at the bottom on a phone, at the top on a computer. */
+:root {
+  --nav-bottom: calc(66px + env(safe-area-inset-bottom));
+  --nav-top: 0px;
+  /* Over the dark tiles, whose grey takes the colour of the theme. */
+  --plan-shade: rgb(32 20 139 / 25%);
+}
+@media (min-width: 900px) {
+  :root {
+    --nav-bottom: 0px;
+    --nav-top: 60px;
+  }
 }
 
 *,
@@ -111,20 +144,23 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 16px/1.5 system-ui, sans-serif;
+  font: 16px/1.45 Saira, system-ui, sans-serif;
 }
 h1 {
   margin: 8px 0 16px;
-  font-size: 1.5rem;
-  line-height: 1.25;
+  font-size: 1.75rem;
+  font-stretch: 118%;
+  font-weight: 700;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
 h2,
 legend {
   margin: 0 0 8px;
   padding: 0;
-  font-size: 1.0625rem;
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-stretch: 114%;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 /* Inside the frame like the other titles, not across its border. */
@@ -145,17 +181,48 @@ fieldset > legend + * {
   max-width: 640px;
   margin: 0 auto;
   /* Leaves room for the navigation bar. */
-  padding: 12px 12px calc(80px + env(safe-area-inset-bottom));
+  padding: 0 16px calc(20px + var(--nav-bottom));
+}
+@media (min-width: 900px) {
+  .page {
+    max-width: 760px;
+  }
 }
 .page.narrow {
   max-width: 420px;
-  padding-top: 32px;
+}
+/* The band of the title, from one edge of the screen to the other. */
+.page > h1:first-child,
+.page > .under-title {
+  margin: 0;
+  background: var(--chrome);
+  color: var(--on-chrome);
+  box-shadow: 0 0 0 100vmax var(--chrome);
+  clip-path: inset(0 -100vmax);
+}
+.page > h1:first-child {
+  margin-bottom: 16px;
+  padding: 18px 0 16px;
+}
+.page > h1:first-child:has(+ .under-title) {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+.page > .under-title {
+  margin: -1px 0 16px; /* no gap between the two halves, whatever the zoom */
+  padding-bottom: 12px;
+  color: var(--chrome-soft);
+}
+.page.narrow > h1:first-child {
+  margin-bottom: 28px;
+  padding: 48px 0 28px;
+  font-size: 2.25rem;
 }
 .card {
   margin: 0 0 12px;
-  padding: 12px;
+  padding: 14px;
   border: 1px solid var(--border-soft);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--surface);
 }
 .card p {
@@ -173,8 +240,8 @@ small {
   min-height: 44px;
   padding: 8px 16px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
+  border-radius: 12px;
+  background: var(--surface);
   color: var(--text);
   font: inherit;
   font-weight: 600;
@@ -210,8 +277,8 @@ select {
   min-height: 44px;
   padding: 8px 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
+  border-radius: 12px;
+  background: var(--surface);
   color: var(--text);
   font: inherit;
 }
@@ -233,9 +300,8 @@ input[type='radio'] {
 
 .message {
   margin: 0 0 12px;
-  padding: 10px 12px;
-  border-left: 4px solid;
-  border-radius: 6px;
+  padding: 10px 14px;
+  border-radius: 12px;
 }
 .message.error {
   background: var(--danger-bg);
@@ -260,7 +326,7 @@ input[type='radio'] {
 .app.full {
   height: 100vh;
   height: 100dvh;
-  padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  padding-bottom: var(--nav-bottom);
 }
 .app.full > main {
   position: relative;
@@ -288,8 +354,8 @@ input[type='radio'] {
   align-items: center;
   min-height: 26px;
   border: 2px solid var(--tone);
-  border-radius: 7px;
-  background: var(--bg);
+  border-radius: 8px;
+  background: var(--surface);
   color: var(--text);
   font-size: 14px;
   line-height: 1;
@@ -429,11 +495,11 @@ input[type='radio'] {
   justify-content: center;
   min-width: 18px;
   height: 18px;
-  border: 1px solid var(--bg);
+  border: 1px solid var(--surface);
   border-radius: 9px;
   background: var(--tone);
   color: var(--on-tone);
-  font: 700 12px/1 system-ui, sans-serif;
+  font: 700 12px/1 Saira, system-ui, sans-serif;
 }
 .marker i svg {
   width: 16px;

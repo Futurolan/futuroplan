@@ -4,6 +4,22 @@ Ce qui change dans FuturoPLAN, du plus récent au plus ancien. Le détail techni
 
 ## Non publié
 
+### Nouveau design « Indigo » (31 décembre 2026)
+
+#### Ajouté
+
+- **Résumé des pannes en tête du Suivi** : le nombre de pannes en grand, puis une barre et le détail par état. Chaque état ouvre la liste des équipements concernés.
+- **Suivi à côté du plan**, sur un écran d'ordinateur assez large : résumé, pannes en cours et avancement. Un clic sur une panne montre l'équipement sur le plan.
+
+#### Modifié
+
+- **Couleurs et police** : l'indigo du logo de FuturoLAN remplace le bleu et le gris, en thème clair et sombre, plan compris. La police Saira est intégrée à l'application et ne demande pas Internet. Les couleurs des états et des liens gardent leur sens.
+- **Navigation** : en haut sur un ordinateur, toujours en bas sur un téléphone.
+- **Menu** : une icône par page, et trois groupes, « Pendant l'événement », « Préparation » et « Réglages ».
+- **Équipements** : les filtres sont des boutons courts, remplis quand ils sont utilisés.
+- **Écrans TV** : bandeau indigo, avec les compteurs et l'heure mieux détachés.
+- **Icône de l'application** en indigo. Une application déjà installée sur un téléphone peut garder l'ancienne quelque temps.
+
 ### Installation depuis GitHub et page « À propos » (31 décembre 2026)
 
 #### Ajouté

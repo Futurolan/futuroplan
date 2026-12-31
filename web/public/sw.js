@@ -39,8 +39,8 @@ const unreachable = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FuturoPLAN</title>
 <style>
-:root { color-scheme: light; --bg: #ffffff; --text: #161b22; --accent: #1f5fbf; --on-accent: #ffffff; }
-:root.dark { color-scheme: dark; --bg: #14181f; --text: #e4e8ee; --accent: #8ab8ff; --on-accent: #0d1a2e; }
+:root { color-scheme: light; --bg: #f3f3fb; --text: #1b1b3d; --accent: #3a3a94; --on-accent: #ffffff; }
+:root.dark { color-scheme: dark; --bg: #17173a; --text: #eeeefb; --accent: #b4b8ff; --on-accent: #17173a; }
 body { max-width: 480px; margin: 0 auto; padding: 20vh 24px 24px; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
 h1 { font-size: 1.5rem; line-height: 1.25; }
 button { min-height: 48px; padding: 0 20px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; }

@@ -4,7 +4,7 @@ import { currentEvent } from '../state'
 
 <!-- Which event the page is about, and the way to another one. -->
 <template>
-  <p v-if="currentEvent" class="line">
+  <p v-if="currentEvent" class="line under-title">
     <span>Événement : <strong>{{ currentEvent.name }}</strong></span>
     <RouterLink to="/evenements" class="link">Changer</RouterLink>
   </p>
@@ -16,12 +16,12 @@ import { currentEvent } from '../state'
   flex-wrap: wrap;
   align-items: center;
   gap: 0 14px;
-  margin: -12px 0 6px;
 }
 span {
   overflow-wrap: anywhere;
 }
 .link {
   min-width: 44px;
+  color: var(--on-chrome);
 }
 </style>

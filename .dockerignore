@@ -1,0 +1,12 @@
+*
+!cmd
+!internal
+!migrations
+!web
+!go.mod
+!go.sum
+!CHANGELOG.md
+web/node_modules
+web/dist
+web/test-results
+web/playwright-report

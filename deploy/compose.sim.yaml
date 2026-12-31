@@ -1,0 +1,34 @@
+# Simulated fleet, for development only. The network is internal: nothing goes
+# out to the local network, and nothing comes in.
+name: futuroplan-sim
+
+x-simulator: &simulator
+  image: futuroplan-sim:dev
+  pull_policy: never
+  read_only: true
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  networks: [fleet]
+
+services:
+  simulator:
+    <<: *simulator
+    cap_add: [NET_RAW] # reads and writes raw frames
+    sysctls:
+      net.ipv4.ip_forward: 0 # the kernel must not answer in its place
+  check:
+    <<: *simulator
+    profiles: [check]
+    command: [check]
+    sysctls:
+      net.ipv4.ping_group_range: 0 0
+
+networks:
+  fleet:
+    name: futuroplan-fleet
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.213.0.0/16
+          ip_range: 10.213.255.0/24
+          gateway: 10.213.255.1

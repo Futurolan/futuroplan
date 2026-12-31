@@ -1,0 +1,27 @@
+# The application supervising the simulated fleet, for development only. It has
+# its own data: nothing is shared with a real installation. See `make demo`.
+name: ${DEMO_PROJECT:-futuroplan-demo}
+
+services:
+  futuroplan:
+    image: futuroplan:${DEMO_VERSION:?}
+    pull_policy: never
+    ports:
+      - ${DEMO_PORT:-8090}:8080
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    sysctls:
+      net.ipv4.ping_group_range: 10001 10001
+    networks: [default, fleet]
+
+networks:
+  fleet:
+    name: futuroplan-fleet # created by compose.sim.yaml
+    external: true
+
+volumes:
+  data:

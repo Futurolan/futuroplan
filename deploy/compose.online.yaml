@@ -1,0 +1,28 @@
+# FuturoPLAN, instance en ligne: a copy of the local one, behind a reverse proxy
+# that provides HTTPS. Installed by ./install.sh --en-ligne <address>.
+name: futuroplan-online
+
+services:
+  futuroplan:
+    image: futuroplan:@VERSION@
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - ${FUTUROPLAN_BIND:-0.0.0.0}:${FUTUROPLAN_PORT:-8080}:8080
+    environment:
+      FUTUROPLAN_ONLINE_URL: ${FUTUROPLAN_ONLINE_URL:?adresse publique manquante dans .env}
+      FUTUROPLAN_TRUSTED_PROXIES: ${FUTUROPLAN_TRUSTED_PROXIES:-}
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+volumes:
+  # The data come back from the local instance, but not the subscriptions of the
+  # phones nor the link key.
+  data:

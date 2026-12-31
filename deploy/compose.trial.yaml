@@ -1,0 +1,93 @@
+# The application on a copy of a real installation, whose devices are simulated.
+# For development only. See `make trial`.
+name: futuroplan-trial
+
+x-simulator: &simulator
+  image: futuroplan-sim:dev
+  pull_policy: never
+  read_only: true
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+
+services:
+  futuroplan:
+    image: futuroplan:${TRIAL_VERSION:-none}
+    pull_policy: never
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    sysctls:
+      net.ipv4.ping_group_range: 10001 10001
+    networks:
+      front:
+      fleet:
+        gw_priority: 1 # every ping goes to the simulator, whatever the address
+    depends_on: [simulator]
+
+  simulator:
+    <<: *simulator
+    command: [serve-trial]
+    cap_add: [NET_RAW] # reads and writes raw frames
+    sysctls:
+      net.ipv4.ip_forward: 0 # nothing goes further than the simulator
+    networks: [fleet]
+
+  # Docker cannot publish the port of the application itself, because its
+  # gateway is the simulator.
+  entrance:
+    <<: *simulator
+    command: [forward-trial]
+    user: 10001:10001
+    ports:
+      - ${TRIAL_PORT:-8091}:8080
+    networks: [default, front]
+    depends_on:
+      futuroplan:
+        condition: service_healthy
+
+  # Tells the simulator which devices are in the active event of the copy.
+  follower:
+    <<: *simulator
+    command: [follow-trial]
+    user: 10001:10001
+    network_mode: service:simulator
+    volumes:
+      - data:/data
+    depends_on:
+      futuroplan:
+        condition: service_healthy
+
+  prepare:
+    <<: *simulator
+    profiles: [prepare]
+    command: [prepare-trial]
+    user: 10001:10001
+    network_mode: none
+    volumes:
+      - source:/from:ro
+      - data:/data
+
+networks:
+  # Ranges reserved for tests (RFC 2544): they hide no address of an inventory.
+  front:
+    internal: true
+    ipam:
+      config:
+        - subnet: 198.19.0.0/24
+  fleet:
+    driver_opts:
+      # The simulator is the gateway, not this computer.
+      com.docker.network.bridge.inhibit_ipv4: "true"
+    ipam:
+      config:
+        - subnet: 198.18.0.0/24
+          gateway: 198.18.0.1
+
+volumes:
+  data:
+  source:
+    name: ${TRIAL_SOURCE:-futuroplan_data}
+    external: true

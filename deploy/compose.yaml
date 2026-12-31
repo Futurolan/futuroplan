@@ -1,0 +1,30 @@
+# FuturoPLAN. The image comes from the installation archive: nothing is
+# downloaded. Settings are in the .env file.
+name: futuroplan
+
+services:
+  futuroplan:
+    image: futuroplan:@VERSION@
+    pull_policy: never
+    # Starts again after a crash and after a power cut.
+    restart: unless-stopped
+    ports:
+      - ${FUTUROPLAN_PORT:-80}:8080
+    environment:
+      FUTUROPLAN_TRUSTED_PROXIES: ${FUTUROPLAN_TRUSTED_PROXIES:-}
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    sysctls:
+      # Allows ping without any privilege.
+      net.ipv4.ping_group_range: 10001 10001
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+volumes:
+  # Never remove this volume: it holds all the data (no external backup).
+  data:

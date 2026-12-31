@@ -1,0 +1,82 @@
+# The application and the simulated fleet, for the tests. Unlike the
+# demonstration, the simulator is the gateway of the application: Linux keeps
+# about 1000 neighbours for the whole computer, too few for two fleets at once.
+# See `make test-states` and `make test-sim`. `make test-load` gives it another
+# name (COMPOSE_PROJECT_NAME), other networks, more devices, and limits.
+name: futuroplan-states-test
+
+x-simulator: &simulator
+  image: futuroplan-sim:${SIM_TAG:-dev}
+  pull_policy: never
+  read_only: true
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  environment:
+    SIM_SUBNET: 198.18.${SIM_NET:-1}.0/24
+    SIM_HALVES: ${SIM_HALVES:-1}
+
+services:
+  simulator:
+    <<: *simulator
+    command: [serve-routed]
+    cap_add: [NET_RAW] # reads and writes raw frames
+    sysctls:
+      net.ipv4.ip_forward: 0 # nothing goes further than the simulator
+    networks: [fleet]
+
+  check:
+    <<: *simulator
+    profiles: [check]
+    command: [check]
+    sysctls:
+      net.ipv4.ping_group_range: 0 0
+    networks: [fleet]
+
+  futuroplan:
+    image: futuroplan:${DEMO_VERSION:-none}
+    pull_policy: never
+    restart: ${APP_RESTART:-no}
+    cpus: ${APP_CPUS:-0}
+    mem_limit: ${APP_MEMORY:-0}
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    sysctls:
+      net.ipv4.ping_group_range: 10001 10001
+    networks:
+      front:
+      fleet:
+        gw_priority: 1 # every ping goes to the simulator
+    depends_on: [simulator]
+
+  # See compose.trial.yaml.
+  entrance:
+    <<: *simulator
+    command: [forward-trial]
+    user: 10001:10001
+    ports:
+      - 127.0.0.1:${DEMO_PORT:-8097}:8080
+    networks: [default, front]
+    depends_on:
+      futuroplan:
+        condition: service_healthy
+
+networks:
+  front:
+    internal: true
+    ipam:
+      config:
+        - subnet: 198.19.${SIM_NET:-1}.0/24
+  fleet:
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
+    ipam:
+      config:
+        - subnet: 198.18.${SIM_NET:-1}.0/24
+          gateway: 198.18.${SIM_NET:-1}.1
+
+volumes:
+  data:

@@ -1,0 +1,518 @@
+/* Colours live here only. Components use the variables. */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #f3f5f8;
+  --border: #7c8694;
+  --border-soft: #d5dae1;
+  --text: #161b22;
+  --text-soft: #515b68;
+  --accent: #1f5fbf;
+  --on-accent: #ffffff;
+  --danger: #b3261e;
+  --danger-bg: #fdecea;
+  --warning: #7a4d00;
+  --warning-bg: #fff3d9;
+  --success: #1b6b34;
+  --success-bg: #e4f5e9;
+  --paper: #ffffff;
+  --up: #11804a;
+  --on-up: #ffffff;
+  --down: #cc1f2b;
+  --on-down: #ffffff;
+  --cut: #a84a00;
+  --on-cut: #ffffff;
+  --idle: #5c6673;
+  --on-idle: #ffffff;
+  --link: #3d6a9e;
+  --load-low: #11804a;
+  --load-mid: #cf7400;
+  --load-high: #cc1f2b;
+  --sent: #2a78d6;
+  --received: #d9581f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #14181f;
+    --surface: #1e242d;
+    --border: #7b8696;
+    --border-soft: #343c48;
+    --text: #e4e8ee;
+    --text-soft: #a7b0bd;
+    --accent: #8ab8ff;
+    --on-accent: #0d1a2e;
+    --danger: #ffb0a8;
+    --danger-bg: #43201d;
+    --warning: #ffd27a;
+    --warning-bg: #3b2e12;
+    --success: #8fdca6;
+    --success-bg: #173322;
+    --paper: #ffffff;
+    --up: #35d07f;
+    --on-up: #0c1f14;
+    --down: #ff6166;
+    --on-down: #1c0a0b;
+    --cut: #ff9f43;
+    --on-cut: #241200;
+    --idle: #97a1af;
+    --on-idle: #14181f;
+    --link: #86aedd;
+    --load-low: #35d07f;
+    --load-mid: #f5a623;
+    --load-high: #ff6166;
+    --sent: #3987e5;
+    --received: #d95926;
+  }
+}
+/* Same values as above: CSS cannot share a block between a media query and an attribute. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #14181f;
+  --surface: #1e242d;
+  --border: #7b8696;
+  --border-soft: #343c48;
+  --text: #e4e8ee;
+  --text-soft: #a7b0bd;
+  --accent: #8ab8ff;
+  --on-accent: #0d1a2e;
+  --danger: #ffb0a8;
+  --danger-bg: #43201d;
+  --warning: #ffd27a;
+  --warning-bg: #3b2e12;
+  --success: #8fdca6;
+  --success-bg: #173322;
+  --paper: #ffffff;
+  --up: #35d07f;
+  --on-up: #0c1f14;
+  --down: #ff6166;
+  --on-down: #1c0a0b;
+  --cut: #ff9f43;
+  --on-cut: #241200;
+  --idle: #97a1af;
+  --on-idle: #14181f;
+  --link: #86aedd;
+  --load-low: #35d07f;
+  --load-mid: #f5a623;
+  --load-high: #ff6166;
+  --sent: #3987e5;
+  --received: #d95926;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+h1 {
+  margin: 8px 0 16px;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+h2,
+legend {
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+/* Inside the frame like the other titles, not across its border. */
+fieldset > legend {
+  float: left;
+  width: 100%;
+}
+fieldset > legend + * {
+  clear: both;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.page {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  /* Leaves room for the navigation bar. */
+  padding: 12px 12px calc(80px + env(safe-area-inset-bottom));
+}
+.page.narrow {
+  max-width: 420px;
+  padding-top: 32px;
+}
+.card {
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.card p {
+  margin: 0 0 12px;
+}
+.soft,
+small {
+  color: var(--text-soft);
+}
+small {
+  font-size: 0.875rem;
+}
+
+.button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.field label {
+  font-weight: 600;
+}
+/* 16 px at least: below, iOS zooms in on the field. */
+input:not([type='checkbox'], [type='radio']),
+select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-bottom: 8px;
+}
+input[type='checkbox'],
+input[type='radio'] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.message {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-left: 4px solid;
+  border-radius: 6px;
+}
+.message.error {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.message.warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.message.success {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+/* Whole-screen pages: the map. */
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.app.full {
+  height: 100vh;
+  height: 100dvh;
+  padding-bottom: calc(60px + env(safe-area-inset-bottom));
+}
+.app.full > main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.device-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* A device on the plan and in the lists. Each state has its colour, but also its
+   symbol or its outline. */
+.marker {
+  --tone: var(--idle);
+  --on-tone: var(--on-idle);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  border: 2px solid var(--tone);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.marker .face {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  padding: 0 4px;
+  /* Up to the border, whose inner corners are rounder. */
+  border-radius: 4px;
+  background: var(--tone);
+  color: var(--on-tone);
+}
+.marker b {
+  padding: 0 5px;
+  font-weight: 700;
+}
+.marker.up {
+  --tone: var(--up);
+  --on-tone: var(--on-up);
+}
+.marker.down {
+  --tone: var(--down);
+  --on-tone: var(--on-down);
+  background: var(--down);
+  color: var(--on-down);
+}
+.marker.unreachable {
+  --tone: var(--cut);
+  --on-tone: var(--on-cut);
+}
+/* Dashed: it has never answered, or it is not monitored. */
+.marker.pending {
+  border-style: dashed;
+}
+.marker.pending .face {
+  background: none;
+  color: inherit;
+}
+.marker.pending b {
+  padding-left: 0;
+}
+.marker small {
+  padding-right: 5px;
+  color: inherit;
+  font-size: 10px;
+}
+/* A finger needs more than what is drawn. */
+.marker::before {
+  position: absolute;
+  inset: -9px;
+  content: '';
+}
+.marker .device-icon {
+  width: 18px;
+  height: 18px;
+}
+.marker.large {
+  min-height: 32px;
+  font-size: 16px;
+}
+.marker.large .device-icon {
+  width: 24px;
+  height: 24px;
+}
+.marker.group {
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 17px;
+  background: var(--surface);
+  color: var(--text);
+}
+/* In the middle of the circle, dashed or not, whatever the font. */
+.marker.group b {
+  padding: 0 5px;
+  text-box: trim-both cap alphabetic;
+}
+.marker.fresh {
+  animation: arrive 1s ease-out 3;
+}
+@keyframes arrive {
+  from {
+    box-shadow: 0 0 0 0 var(--up);
+  }
+  to {
+    box-shadow: 0 0 0 22px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marker.fresh {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--up) 45%, transparent);
+    animation: none;
+  }
+}
+/* Without news from the server, a colour must not pass for the present. */
+.stale .marker {
+  opacity: 0.55;
+}
+.marker.selected {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+/* Can be dragged. The halo stays visible around the finger. */
+.marker.moving {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+  cursor: grab;
+  touch-action: none;
+}
+.marker.moving::before {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 112px;
+  height: 112px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  transform: translate(-50%, -50%);
+}
+.marker.unsaved {
+  --tone: var(--warning);
+  --on-tone: var(--warning-bg);
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.marker i {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  border: 1px solid var(--bg);
+  border-radius: 9px;
+  background: var(--tone);
+  color: var(--on-tone);
+  font: 700 12px/1 system-ui, sans-serif;
+}
+.marker i svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.marker i.count {
+  padding-right: 5px;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.button.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.button.small {
+  padding: 8px 10px;
+  font-size: 0.875rem;
+}
+.wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 10px;
+}
+
+/* Only for screen readers. */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* A sample of the line of a link, as on the plan. */
+.sample {
+  display: inline-block;
+  flex: none;
+  width: 24px;
+  height: 0;
+  border-top: 2px solid var(--link);
+  vertical-align: middle;
+}
+.sample.low {
+  border-top: 4px solid var(--load-low);
+}
+.sample.mid {
+  border-top: 6px solid var(--load-mid);
+}
+.sample.high {
+  border-top: 8px solid var(--load-high);
+}
+.sample.cut {
+  border-top: 2px dashed var(--cut);
+}

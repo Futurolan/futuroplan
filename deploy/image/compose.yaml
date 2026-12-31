@@ -1,0 +1,34 @@
+# FuturoPLAN, from the image published on GitHub. Settings are in the .env file
+# beside this one. The same file serves the local and the online instances.
+name: futuroplan
+
+services:
+  futuroplan:
+    image: ghcr.io/futurolan/futuroplan:${FUTUROPLAN_VERSION:-latest}
+    # Downloaded once, then only by `docker compose pull`: a restart never needs
+    # the Internet.
+    pull_policy: missing
+    # Starts again after a crash and after a power cut.
+    restart: unless-stopped
+    ports:
+      - ${FUTUROPLAN_BIND:-0.0.0.0}:${FUTUROPLAN_PORT:-8080}:8080
+    environment:
+      FUTUROPLAN_ONLINE_URL: ${FUTUROPLAN_ONLINE_URL:-}
+      # Behind a reverse proxy, any private address by default.
+      FUTUROPLAN_TRUSTED_PROXIES: ${FUTUROPLAN_TRUSTED_PROXIES:-${FUTUROPLAN_ONLINE_URL:+127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}}
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    sysctls:
+      # Allows ping without any privilege.
+      net.ipv4.ping_group_range: 10001 10001
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+volumes:
+  # Never remove this volume: it holds all the data (no external backup).
+  data:

@@ -1,0 +1,56 @@
+# Publishing a release on GitHub, with a tag like v1.0.0, builds the image, tests
+# it, then publishes that same image and joins the installation files.
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write # joins the files to the release
+      packages: write
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      IMAGE: ghcr.io/futurolan/futuroplan
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Read the version
+        run: |
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::Le tag doit ressembler à v1.0.0, pas à $TAG"; exit 1; }
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+      - run: make web/node_modules
+      - run: npx --no-install playwright install --with-deps chromium webkit
+        working-directory: web
+      # Both use the image published below.
+      - run: make test-offline test-compose VERSION="$VERSION"
+      - name: Publish the image
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker tag "futuroplan:$VERSION" "$IMAGE:$VERSION"
+          docker push "$IMAGE:$VERSION"
+          # Neither a pre-release nor a fix of an old version becomes « latest ».
+          if [ "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$TAG" ]; then
+            docker tag "futuroplan:$VERSION" "$IMAGE:latest"
+            docker push "$IMAGE:latest"
+          fi
+      - name: Join the installation files
+        run: gh release upload "$TAG" deploy/image/compose.yaml deploy/image/env.example "dist/futuroplan-$VERSION.tar.gz" --clobber
